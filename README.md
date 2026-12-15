@@ -74,6 +74,13 @@ After that you can play one practice round a day: 3 holes (holes 1, 3 and 5 of a
 python tools/serve.py           # then open http://127.0.0.1:8765 (no browser caching, so edits show on reload)
 ```
 
+Deploy anywhere static (Vercel/Netlify: publish directory `public`, no build), or as its own container:
+
+```bash
+docker build -f deploy/Dockerfile -t plumo .
+docker run -d --name plumo --restart unless-stopped -p 8090:80 plumo
+```
+
 The game opens on a title screen (Play today's round, How to play, Practice, Stats) with a silent practice swing
 looping behind it. Add `?practice=3` to the address to skip it and play day 3 as a practice round (this uses up the day's practice round).
 

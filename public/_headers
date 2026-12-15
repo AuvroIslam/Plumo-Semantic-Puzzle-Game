@@ -1,0 +1,5 @@
+# Netlify: let browsers keep the big word files for a week, so only the first visit downloads them.
+/data/*.bin
+  Cache-Control: public, max-age=604800
+/data/words.txt
+  Cache-Control: public, max-age=604800
