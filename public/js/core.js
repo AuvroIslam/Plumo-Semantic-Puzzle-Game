@@ -342,8 +342,9 @@ export function recordRound(save, n, total) {
   st.lastDay = n;
 }
 
-export function shareText(n, holes, total, beat, url) {
+export function shareText(n, holes, total, beat, url, practice = false) {
   const marks = holes.map((h) => (h ? RANKS[h.tier].emoji : "▫️")).join("");
+  if (practice || beat == null) return `Plumo practice ⛳ ${total} points\n${marks}\n${url}`;
   return `Plumo #${n} ⛳ ${total} points\n${marks}  better than ${Math.round(beat * 100)}% of the computer field\n${url}`;
 }
 

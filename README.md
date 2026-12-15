@@ -42,7 +42,7 @@ After hole 5 you get the round report:
 - a log of each hole, with the computer field's average for comparison;
 - the pro's line (the intended answer) for every hole.
 
-After that you can play up to 3 practice rounds a day, each from a different earlier day. They don't count toward your stats.
+After that you can play one practice round a day: 3 holes (holes 1, 3 and 5 of a different day). It doesn't count toward your stats.
 
 ## Rules that keep it honest
 
@@ -75,7 +75,7 @@ python tools/serve.py           # then open http://127.0.0.1:8765 (no browser ca
 ```
 
 The game opens on a title screen (Play today's round, How to play, Practice, Stats) with a silent practice swing
-looping behind it. Add `?practice=3` to the address to skip it and play day 3 as a practice round (this counts toward the 3 a day).
+looping behind it. Add `?practice=3` to the address to skip it and play day 3 as a practice round (this uses up the day's practice round).
 
 ## Rebuild the data (optional)
 

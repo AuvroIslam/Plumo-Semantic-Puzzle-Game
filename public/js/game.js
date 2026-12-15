@@ -23,7 +23,8 @@ const TITLE_DEMOS = [
 ].map((d) => ({ ...d, maxPlus: 1 }));
 const HOLES = 5;
 const CLOCK_MS = 30000;
-const PRACTICE_PER_DAY = 3;
+const PRACTICE_PER_DAY = 1;
+const PRACTICE_HOLES = [0, 2, 4]; // which holes of the chosen day a practice round uses
 const CLOCK_LEN = 2 * Math.PI * 19; // ring circumference (r = 19)
 
 const TEMPLATE = `
@@ -197,7 +198,7 @@ class Game {
     }
   }
 
-  // Practice: up to PRACTICE_PER_DAY rounds a day, each from a different other day.
+  // Practice: PRACTICE_PER_DAY short rounds a day, each from a different other day.
   practiceLog() {
     const p = this.save.practice;
     return p && p.day === this.today ? p : (this.save.practice = { day: this.today, played: [] });
@@ -208,9 +209,8 @@ class Game {
   }
 
   practiceLabel(long) {
-    const left = this.practiceLeft();
-    if (!left) return "No practice left today";
-    return `${long ? "Play a practice round" : "Practice"} · ${left} left`;
+    if (!this.practiceLeft()) return "Practice done today";
+    return long ? `Play a practice round (${PRACTICE_HOLES.length} holes)` : "Practice";
   }
 
   practiceRound() {
@@ -231,9 +231,13 @@ class Game {
     this.n = n;
     this.practice = practice;
     this.round = C.roundFor(this.data, n);
+    // Practice is a short round: holes 1, 3 and 5 of that day (one gentle, two harder). The computer
+    // field's curve is for 5-hole totals, so a practice round has none.
+    if (practice) this.round = { ...this.round, holes: PRACTICE_HOLES.map((k) => this.round.holes[k]), field: null };
+    this.nh = this.round.holes.length;
     // A saved day remembers which puzzles it was played on; if the puzzle set changed, start that day fresh.
     const sig = this.round.holes.map((h) => `${h.start}>${h.target}`).join(",");
-    const fresh = { holes: Array(HOLES).fill(null), hints: [], sig };
+    const fresh = { holes: Array(this.nh).fill(null), hints: [], sig };
     if (!practice && this.save.days[n]?.sig !== sig) this.save.days[n] = fresh;
     this.day = practice ? fresh : this.save.days[n];
     $("#final").hidden = true;
@@ -260,7 +264,7 @@ class Game {
     const intro = $("#intro");
     intro.hidden = false;
     intro.innerHTML = `
-      <p class="eyebrow">${this.practice ? "Practice round, hole" : "Hole"} ${i + 1} of ${HOLES}${i >= 2 ? ` <span class="tough">harder</span>` : ""}</p>
+      <p class="eyebrow">${this.practice ? "Practice round, hole" : "Hole"} ${i + 1} of ${this.nh}${i >= (this.practice ? 1 : 2) ? ` <span class="tough">harder</span>` : ""}</p>
       <div class="prow">
         <h1 class="prompt">Turn <span class="w-start">${esc(p.start)}</span> into <span class="w-target">${esc(p.target)}</span></h1>
         <div class="hints" id="hints"></div>
@@ -293,7 +297,7 @@ class Game {
   }
 
   renderHud() {
-    $("#hole").innerHTML = `${this.i + 1}<small>/${HOLES}</small>`;
+    $("#hole").innerHTML = `${this.i + 1}<small>/${this.nh}</small>`;
     $("#total").textContent = C.roundTotal(this.day.holes);
     $("#pipcap").textContent = this.practice ? "Practice" : `Day ${this.n}`;
     $("#pips").innerHTML = this.day.holes.map((h, k) =>
@@ -471,7 +475,7 @@ class Game {
   }
 
   showResult(h) {
-    const p = this.puzzle, r = C.RANKS[h.tier], last = this.i === HOLES - 1;
+    const p = this.puzzle, r = C.RANKS[h.tier], last = this.i === this.nh - 1;
     const pts = C.holePoints(h);
     const solved = h.score === 100;
     const why = solved && r.bonus ? ` <span class="dot"></span> <span class="why">+${r.bonus} for uncommon words</span>` : "";
@@ -511,7 +515,7 @@ class Game {
 
   next() {
     sfx.pop();
-    if (this.i < HOLES - 1) return this.showHole(this.i + 1);
+    if (this.i < this.nh - 1) return this.showHole(this.i + 1);
     if (!this.practice) C.recordRound(this.save, this.n, C.roundTotal(this.day.holes));
     C.writeSave(this.save);
     this.showFinal(true);
@@ -550,9 +554,9 @@ class Game {
 
   showFinal(fresh) {
     const holes = this.day.holes, total = C.roundTotal(holes), field = this.round.field;
-    const beat = C.beatShare(field, total);
+    const beat = field ? C.beatShare(field, total) : null;
     const url = location.origin + location.pathname;
-    const text = C.shareText(this.n, holes, total, beat, url);
+    const text = C.shareText(this.n, holes, total, beat, url, this.practice);
     this.stopClock();
     $("#screen").hidden = true;
     $(".below").hidden = true;
@@ -565,9 +569,9 @@ class Game {
           <p class="k">${this.practice ? `Practice round (day ${this.n})` : `Day ${this.n} complete`}</p>
         </header>
         <p class="r-total"><b id="r-total">${total}</b> <span>points</span></p>
-        ${this.curve(field, total)}
+        ${field ? `${this.curve(field, total)}
         <p class="r-verdict">${esc(C.verdictFor(total))}</p>
-        <p class="r-beat">Better than <b>${Math.round(beat * 100)}%</b> of ${field.n.toLocaleString("en")} computer players on this round</p>
+        <p class="r-beat">Better than <b>${Math.round(beat * 100)}%</b> of ${field.n.toLocaleString("en")} computer players on this round</p>` : ""}
         <h2 class="k">Round log</h2>
         ${this.log(holes)}
         <ol class="r-holes">${holes.map((h, k) => {
@@ -629,7 +633,7 @@ class Game {
 
   // One stem per hole: the higher the ball, the better the swing. Ticks show the field average.
   log(holes) {
-    const W = 560, H = 160, col = W / HOLES;
+    const W = 560, H = 160, col = W / holes.length;
     const y = (v) => H - 20 - (Math.min(150, v) / 150) * (H - 40);
     const parts = holes.map((h, k) => {
       const cx = col * k + col / 2, pts = C.holePoints(h), avg = this.round.holes[k].avg;
