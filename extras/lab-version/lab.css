@@ -1,0 +1,66 @@
+/* Version 2 — Potion Lab: warm, toy-like chemistry set */
+body.theme-lab {
+  --bg: #2a1f3d;
+  --panel: #3b2d56;
+  --ink: #fff7ec;
+  --muted: #c7b6e0;
+  --accent: #ffc94a;
+  --start: #ff9bd2;
+  --target: #ffc94a;
+  background: radial-gradient(900px 500px at 50% 0%, #4a3670 0%, #2a1f3d 70%) fixed;
+}
+.theme-lab .stage {
+  background:
+    linear-gradient(transparent 0 95%, rgba(0, 0, 0, 0.06) 95%) 0 0 / 40px 40px,
+    linear-gradient(90deg, transparent 0 95%, rgba(0, 0, 0, 0.06) 95%) 0 0 / 40px 40px,
+    linear-gradient(#f6ecdc, #eadbc3);
+  border: 3px solid #5a4380;
+}
+.lab-svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+
+.wood { fill: #a0683a; }
+.table { fill: #7a4f2c; }
+.cork { fill: #c99a62; }
+.tube-glass, .bottle-glass { fill: rgba(255, 255, 255, 0.45); stroke: #5b4a6e; stroke-width: 2.5; }
+.flask-back { fill: rgba(255, 255, 255, 0.35); }
+.flask-glass { fill: url(#glass); stroke: #4b3b5e; stroke-width: 4; stroke-linejoin: round; }
+.flask-rim { fill: #e9e2f2; stroke: #4b3b5e; stroke-width: 3; }
+#liq, #bubbles, .rt-liquid, #tv-liquid, #bottle-liq, #meter-fill { transition: fill 0.9s ease; }
+#liquid { transition: transform 0.6s cubic-bezier(.3, 1.4, .5, 1); }
+#liq { animation: wave 1.6s linear infinite; }
+@keyframes wave { to { transform: translateX(-80px); } }
+.vial-label { font-size: 13px; font-weight: 700; fill: #3a2a50; }
+.sticker { fill: #fffdf6; stroke: #4b3b5e; stroke-width: 2.5; }
+.sticker-txt { font-size: 18px; font-weight: 700; fill: #2c2140; letter-spacing: 1px; }
+.bottle-label { fill: #fffdf6; stroke: #4b3b5e; stroke-width: 2; }
+.bottle-txt { font-size: 12px; font-weight: 700; fill: #2a7a4c; }
+.cloud { stroke: rgba(255, 255, 255, 0.8); stroke-width: 3; opacity: 0.9; }
+.cloud-txt { font-size: 15px; font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, 0.35); stroke-width: 3px; }
+#vapor { transform-box: view-box; }
+#stream { opacity: 0.9; }
+.meter-bg { fill: rgba(255, 255, 255, 0.6); stroke: #4b3b5e; stroke-width: 2.5; }
+.meter-cap { font-size: 11px; font-weight: 700; fill: #4b3b5e; letter-spacing: 1px; }
+.meter-txt { font-size: 16px; font-weight: 700; fill: #3a2a50; }
+.rt-txt { font-size: 11px; font-weight: 700; fill: #3a2a50; }
+.burner { fill: #555; }
+#flame { transform-box: fill-box; transform-origin: 50% 100%; transform: scale(0); transition: transform 0.3s; }
+.lit #flame { transform: scale(1); animation: flicker 0.15s infinite alternate; }
+@keyframes flicker { to { transform: scale(1.06, 0.94); } }
+.flame-o { fill: #ff8a3d; } .flame-i { fill: #ffe066; }
+
+#bubbles circle { opacity: 0; }
+.boil #bubbles circle { animation: rise 0.8s ease-in infinite; animation-delay: var(--d); }
+@keyframes rise { 0% { opacity: 0.9; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-120px); } }
+#bubbles circle { stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.5; }
+#flask-glow { transition: opacity 0.6s; }
+.won #flask { filter: drop-shadow(0 0 18px rgba(255, 230, 120, 0.9)); }
+.stamp { font-size: 34px; font-weight: 800; fill: #ff4f8b; stroke: #fff; stroke-width: 2; paint-order: stroke; transform-box: fill-box; transform-origin: center; letter-spacing: 2px; }
+
+/* periodic-table tiles for the start / target words */
+.el { display: inline-grid; grid-template-columns: auto; justify-items: center; padding: 6px 12px 4px; border-radius: 10px; border: 3px solid currentColor; background: rgba(255, 255, 255, 0.06); line-height: 1; min-width: 5.5em; position: relative; }
+.el small { position: absolute; left: 6px; top: 4px; font-size: 0.7rem; opacity: 0.8; }
+.el b { font-size: 1.9rem; }
+.el em { font-style: normal; font-size: 0.85rem; letter-spacing: 0.08em; margin-top: 2px; }
+.theme-lab .gw { font-size: 1rem; }
+.theme-lab .go { background: #ff7bbd; color: #2a1030; }
+.theme-lab .demo-cap { top: 8px; background: rgba(42, 31, 61, 0.85); }

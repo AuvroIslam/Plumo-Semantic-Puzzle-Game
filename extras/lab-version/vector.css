@@ -1,0 +1,47 @@
+/* Version 1 — Vector Arrows: neon graph paper */
+body.theme-vector {
+  --bg: #0b1030;
+  --panel: #18205a;
+  --accent: #ffd447;
+  background: radial-gradient(1200px 600px at 50% -10%, #23307a 0%, #0b1030 60%) fixed;
+}
+.theme-vector .stage { background: #0b1030; border: 2px solid #2a3585; box-shadow: 0 0 40px rgba(73, 120, 255, 0.18) inset; }
+.vmap { display: block; width: 100%; height: clamp(260px, 52vw, 380px); }
+
+/* number strip */
+.dna { padding: 10px 12px 12px; border-top: 2px solid #2a3585; background: #0e1440; font-size: 0.85rem; }
+.dna-head { color: #b8c0f0; margin-bottom: 8px; text-align: center; }
+.dna-head .cs { color: var(--start); } .dna-head .ct { color: var(--target); }
+.dna-row { display: grid; grid-template-columns: 7.5em repeat(16, 1fr); gap: 3px; align-items: center; margin: 3px 0; }
+.dna-lab { font-weight: 700; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
+.dna-row i {
+  display: block; height: 16px; border-radius: 4px; position: relative;
+  /* negative = cyan, positive = pink, strength = opacity */
+  background: hsl(calc(190 + (var(--v) + 1) * 70) 90% 60% / calc(0.12 + 0.88 * max(var(--v), -1 * var(--v))));
+  transition: transform 0.35s cubic-bezier(.2, 1.6, .4, 1), opacity 0.3s;
+  transition-delay: calc(var(--i) * 28ms);
+}
+.r-start .dna-lab { color: var(--start); }
+.r-minus .dna-lab { color: var(--minus); }
+.r-plus .dna-lab { color: var(--plus); }
+.r-mix .dna-lab { color: #fff; }
+.r-target .dna-lab { color: var(--target); }
+.r-mix { border-top: 2px dashed #3a479c; padding-top: 4px; }
+.dna-row i.hit::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #0b1030; opacity: 0; transition: opacity 0.3s; transition-delay: calc(var(--i) * 40ms); }
+.dna-foot { text-align: center; margin-top: 8px; color: #d8dcff; }
+
+/* step-by-step reveal while the arrows animate */
+.dna.anim .r-minus i, .dna.anim .r-plus i, .dna.anim .r-mix i { transform: scaleY(0); opacity: 0; }
+.dna.anim .dna-foot { opacity: 0; transition: opacity 0.4s; }
+.dna.anim.s-minus .r-minus i, .dna.anim.s-plus .r-plus i, .dna.anim.s-mix .r-mix i { transform: none; opacity: 1; }
+.dna.anim.s-match .dna-foot { opacity: 1; }
+.dna.anim.s-match .r-target i.hit { outline: 2px solid #fff; }
+.dna.anim.s-match i.hit::after, .dna:not(.anim) i.hit::after { opacity: 1; }
+.dna:not(.anim) .r-target i.hit { outline: 2px solid #fff; }
+
+.theme-vector .demo-cap { top: auto; bottom: calc(100% - clamp(260px, 52vw, 380px) + 10px); }
+
+@media (max-width: 560px) {
+  .dna-row { grid-template-columns: 5.2em repeat(16, 1fr); gap: 2px; }
+  .dna-row i { height: 12px; }
+}
