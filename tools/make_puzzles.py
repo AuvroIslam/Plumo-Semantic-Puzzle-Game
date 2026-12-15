@@ -36,8 +36,8 @@ OUT = Path(__file__).resolve().parents[1] / "public" / "data" / "puzzles.json"
 LAUNCH = "2026-12-10"
 MIN_BASE = 4          # the start word must not already sit right next to the target
 MAX_BASE = 2500       # ...but start and target must be related (target among the start's closest words)
-COMMON = 25000        # start/target must be among the most frequent words
-ANSWER_MAX = 30000    # the intended answer words too
+COMMON = N_CORE       # start/target must be in the results vocabulary (loaded before the first swing)
+ANSWER_MAX = N_CORE   # the intended answer words too, so they work before the rare words finish loading
 MAX_NOISE = 12
 MIN_NATURAL = 0.5
 PER_TABLE = 16
@@ -277,6 +277,7 @@ def main():
     # a word may be a start or target at most twice in the whole set, and never the same pair twice
     seen, uniq, pairs = {}, [], set()
     rng.shuffle(pool)
+    pool.sort(key=lambda p: p["type"] in COUNTRY)  # non-country puzzles claim their words first
     for p in pool:
         key = frozenset((p["start"], p["target"]))
         if key in pairs or seen.get(p["start"], 0) >= 2 or seen.get(p["target"], 0) >= 2:
@@ -296,31 +297,33 @@ def main():
     # Easy half / hard half by the players' average; a day = 2 easy + 3 hard, no repeated type.
     uniq.sort(key=lambda p: -p["avg"])
     half = len(uniq) // 2
-    easy, hard = uniq[:half], uniq[half:]
-    rng.shuffle(easy); rng.shuffle(hard)
-    days = []
-    while True:
-        day, types = [], set()
-        words = set()
-        for src, n in ((easy, 2), (hard, 3)):
-            got = 0
-            for p in list(src):
-                if p["type"] in types or {p["start"], p["target"]} & words:
-                    continue
-                if p["type"] in COUNTRY and types & COUNTRY:
-                    continue
-                words |= {p["start"], p["target"]}
-                day.append(p); types.add(p["type"]); src.remove(p); got += 1
-                if got == n:
-                    break
-            if got < n:
-                day = None
-                break
-        if not day:
-            break
-        day[:2] = sorted(day[:2], key=lambda p: -p["avg"])
-        day[2:] = sorted(day[2:], key=lambda p: -p["avg"])
-        days.append(day)
+
+    def build(seed):
+        r = random.Random(seed)
+        easy, hard = uniq[:half], uniq[half:]
+        r.shuffle(easy); r.shuffle(hard)
+        days = []
+        while True:
+            day, types, words = [], set(), set()
+            for src, n in ((easy, 2), (hard, 3)):
+                got = 0
+                for p in list(src):
+                    if p["type"] in types or {p["start"], p["target"]} & words:
+                        continue
+                    if p["type"] in COUNTRY and types & COUNTRY:
+                        continue
+                    words |= {p["start"], p["target"]}
+                    day.append(p); types.add(p["type"]); src.remove(p); got += 1
+                    if got == n:
+                        break
+                if got < n:
+                    return days
+            day[:2] = sorted(day[:2], key=lambda p: -p["avg"])
+            day[2:] = sorted(day[2:], key=lambda p: -p["avg"])
+            days.append(day)
+
+    # The greedy fill depends on order; try many orders and keep the one that makes the most days.
+    days = max((build(s) for s in range(3000)), key=len)
 
     out_days = []
     for d, day in enumerate(days, 1):

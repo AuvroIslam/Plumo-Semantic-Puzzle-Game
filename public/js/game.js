@@ -15,11 +15,11 @@ const DEMO = { start: "king", target: "queen", baseRank: 1, maxPlus: 1 };
 // Swings that loop behind the title screen. Each one holes out in the engine (checked with tools/engine.py).
 const TITLE_DEMOS = [
   { start: "king", minus: "man", plus: "woman", target: "queen", baseRank: 1 },
-  { start: "paris", minus: "france", plus: "japan", target: "tokyo", baseRank: 17 },
+  { start: "paris", minus: "france", plus: "japan", target: "tokyo", baseRank: 15 },
   { start: "summer", minus: "hot", plus: "cold", target: "winter", baseRank: 1 },
-  { start: "rome", minus: "italy", plus: "germany", target: "berlin", baseRank: 25 },
+  { start: "rome", minus: "italy", plus: "germany", target: "berlin", baseRank: 26 },
   { start: "uncle", minus: "man", plus: "woman", target: "aunt", baseRank: 8 },
-  { start: "walked", minus: "walk", plus: "swim", target: "swam", baseRank: 2106 },
+  { start: "london", minus: "england", plus: "spain", target: "madrid", baseRank: 127 },
 ].map((d) => ({ ...d, maxPlus: 1 }));
 const HOLES = 5;
 const CLOCK_MS = 30000;

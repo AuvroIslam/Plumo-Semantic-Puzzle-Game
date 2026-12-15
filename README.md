@@ -55,7 +55,9 @@ After that you can play one practice round a day: 3 holes (holes 1, 3 and 5 of a
 ## How the data is made
 
 - **Word meanings** come from the [GloVe 2024](https://nlp.stanford.edu/projects/glove/) Wikipedia + Gigaword vectors (300 dimensions).
-  - They are trimmed to the 60,000 most common words and packed as int8, about 18 MB.
+  - They are trimmed to the 60,000 most common words and packed as 6-bit numbers (`tools/pack_vectors.py`), which keeps 96% of every word's nearest neighbours.
+  - Only the 15,000 most common words (3.4 MB) are needed before the first swing; the ball only lands on these. The rarer words players may type (10 MB) load in the background.
+  - The front page appears immediately; its Play button fills up while the word map downloads.
   - Everything runs in the browser, with no server and no AI calls.
 - **Puzzles** come from `tools/make_puzzles.py`, built from tables of (feature, thing) pairs. Every puzzle follows one rule: **A and B are related; the word you take away is a feature of A and the word you add is the matching feature of B.** Types: what it's made from (BREAD − WHEAT + GRAPE = WINE), workplaces (DOCTOR − HOSPITAL + SCHOOL = TEACHER), where it travels (BOAT − WATER + RAIL = TRAIN), where it lives (SHARK − OCEAN + JUNGLE = TIGER), gender (BROTHER − BOY + GIRL = SISTER), makers and their works, heads of groups, tools and their workers, and country swaps (capitals, leaders, rivers, carmakers, currencies). The target must be among the start word's 2,500 closest words, so A and B are always related. A day never has more than one country hole, and words with several everyday meanings (ring, pool, course...) are never used as start or target. A puzzle is kept only if:
   - the intended answer works with the same engine the game uses;

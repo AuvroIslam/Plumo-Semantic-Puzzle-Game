@@ -2,7 +2,8 @@
 // Mirrors tools/engine.py — keep both in sync.
 
 export const DIM = 300;
-export const N_CORE = 30000; // results only come from these common words
+export const N_CORE = 15000; // results only come from these common words
+const ROW = (DIM * 3) / 4; // bytes per word in the files: 300 six-bit numbers, packed 4 into 3 bytes
 export const FEATURE_COST = 10; // the Hint button: which feature to swap
 export const HINT_COST = 20; // then the Example button: an example answer
 const SUFFIXES = ["ing", "ed", "es", "s", "ly", "er", "est"];
@@ -32,6 +33,19 @@ async function fetchBytes(url, onProgress, size) {
   return out;
 }
 
+// Unpack 6-bit numbers (4 in 3 bytes, same layout as pack6 in tools/engine.py) into -31..31.
+export function unpack6(bytes) {
+  const out = new Int8Array((bytes.length / 3) * 4);
+  for (let i = 0, j = 0; i < bytes.length; i += 3, j += 4) {
+    const x = (bytes[i] & 255) | ((bytes[i + 1] & 255) << 8) | ((bytes[i + 2] & 255) << 16);
+    out[j] = (x & 63) - 32;
+    out[j + 1] = ((x >> 6) & 63) - 32;
+    out[j + 2] = ((x >> 12) & 63) - 32;
+    out[j + 3] = ((x >> 18) & 63) - 32;
+  }
+  return out;
+}
+
 const DATA_DIR = new URL("../data/", import.meta.url);
 
 // The small files: enough to show the front page right away.
@@ -46,11 +60,11 @@ export async function loadMeta() {
 
 // The word map: needed before the first swing. It downloads while the front page is up.
 export async function loadEngine(words, onProgress) {
-  const qa = await fetchBytes(new URL("vectors-a.bin", DATA_DIR), onProgress, N_CORE * DIM);
-  const engine = new Engine(words, qa);
+  const qa = await fetchBytes(new URL("vectors-a.bin", DATA_DIR), onProgress, N_CORE * ROW);
+  const engine = new Engine(words, unpack6(qa));
   // Extra (rarer) words players may type: load quietly in the background.
-  engine.extraReady = fetchBytes(new URL("vectors-b.bin", DATA_DIR), null, (words.length - N_CORE) * DIM)
-    .then((qb) => engine.addExtra(qb))
+  engine.extraReady = fetchBytes(new URL("vectors-b.bin", DATA_DIR), null, (words.length - N_CORE) * ROW)
+    .then((qb) => engine.addExtra(unpack6(qb)))
     .catch(() => {});
   return engine;
 }

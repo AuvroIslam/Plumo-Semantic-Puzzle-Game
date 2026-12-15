@@ -7,16 +7,31 @@ import numpy as np
 
 DATA = Path(__file__).resolve().parents[1] / "public" / "data"
 DIM = 300
-N_CORE = 30000
+N_CORE = 15000   # results vocabulary: the ball only lands on these common words
+ROW = DIM * 3 // 4  # bytes per word: 300 six-bit numbers, packed 4 into 3 bytes
 SUFFIXES = ("ing", "ed", "es", "s", "ly", "er", "est")
+
+
+def pack6(q):
+    """int8 rows in -31..31 -> packed bytes, 4 numbers in 3 bytes (same layout as unpack6 in core.js)."""
+    u = (q.astype(np.int32) + 32).reshape(q.shape[0], -1, 4)
+    x = u[..., 0] | (u[..., 1] << 6) | (u[..., 2] << 12) | (u[..., 3] << 18)
+    out = np.stack([x & 255, (x >> 8) & 255, (x >> 16) & 255], axis=-1).astype(np.uint8)
+    return out.reshape(q.shape[0], -1)
+
+
+def unpack6(raw, n):
+    g = np.frombuffer(raw, dtype=np.uint8).reshape(n, -1, 3).astype(np.int32)
+    x = g[..., 0] | (g[..., 1] << 8) | (g[..., 2] << 16)
+    vals = np.stack([x & 63, (x >> 6) & 63, (x >> 12) & 63, (x >> 18) & 63], axis=-1) - 32
+    return vals.reshape(n, DIM).astype(np.float32)
 
 
 class Engine:
     def __init__(self):
         self.words = (DATA / "words.txt").read_text(encoding="utf-8").split("\n")
-        a = np.fromfile(DATA / "vectors-a.bin", dtype=np.int8)
-        b = np.fromfile(DATA / "vectors-b.bin", dtype=np.int8)
-        q = np.concatenate([a, b]).astype(np.float32).reshape(len(self.words), DIM)
+        raw = (DATA / "vectors-a.bin").read_bytes() + (DATA / "vectors-b.bin").read_bytes()
+        q = unpack6(raw, len(self.words))
         self.M = q / np.linalg.norm(q, axis=1, keepdims=True)
         self.R = self.M[:N_CORE]  # results vocabulary
         self.idx = {w: i for i, w in enumerate(self.words)}
