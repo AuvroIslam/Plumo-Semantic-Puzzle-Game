@@ -66,25 +66,28 @@ const TEMPLATE = `
   <div class="final" id="final" hidden></div>
   <dialog id="dlg"><button class="close" id="dlg-x" aria-label="Close">×</button><div id="dlg-body"></div></dialog>`;
 
+// The front page appears as soon as the small files (word list, puzzles) arrive; the word map keeps
+// downloading behind it, and the Play button fills up like a progress bar until it's ready.
 export async function boot() {
   const app = $("#app");
   app.innerHTML = `<div class="loading"><p class="wordmark"><span class="flagmark" aria-hidden="true"></span>Plumo</p>
-    <p>Mowing the fairway</p><div class="bar"><i id="load-bar"></i></div></div>`;
-  let data;
+    <p>Mowing the fairway</p></div>`;
+  let meta;
   try {
-    data = await C.loadGame((p) => ($("#load-bar").style.width = `${Math.round(p * 100)}%`));
+    meta = await C.loadMeta();
   } catch {
-    app.innerHTML = `<div class="loading"><p>The word list didn't load. Check your connection and reload the page.</p></div>`;
+    app.innerHTML = `<div class="loading"><p>Plumo didn't load. Check your connection and reload the page.</p></div>`;
     return;
   }
   app.innerHTML = TEMPLATE;
-  new Game(data).start();
+  const game = new Game(meta.puzzles);
+  game.start(C.loadEngine(meta.words, (p) => game.loadProgress(p)));
 }
 
 class Game {
-  constructor(data) {
-    this.engine = data.engine;
-    this.data = data.puzzles;
+  constructor(puzzles) {
+    this.engine = null; // arrives when the word map has downloaded
+    this.data = puzzles;
     this.save = C.loadSave();
     this.today = C.todayId(this.data.launch);
     this.busy = false;
@@ -92,8 +95,16 @@ class Game {
 
   // ---------- setup ----------
 
-  async start() {
-    this.map = new Course($("#course"), $("#strip"), { engine: this.engine, sfx });
+  async start(enginePromise) {
+    this.map = new Course($("#course"), $("#strip"), { engine: null, sfx });
+    this.ready = enginePromise.then((engine) => {
+      this.engine = engine;
+      this.map.engine = engine;
+      if (this.onTitle) { this.titleButtons(); this.titleLoop(); }
+    }, () => {
+      this.loadFailed = true;
+      this.titleButtons();
+    });
     this.soundLabel();
     $("#form").addEventListener("submit", (e) => this.submit(e));
     $("#b-menu").onclick = () => this.showMenu();
@@ -107,11 +118,15 @@ class Game {
 
     const practice = +new URLSearchParams(location.search).get("practice");
     // ?practice=N plays day N as practice, but it still counts toward the daily practice limit
+    this.showTitle();
     if (practice >= 1 && this.practiceLeft()) {
+      await this.ready;
+      if (!this.engine || !this.onTitle) return;
+      this.leaveTitle();
       this.practiceLog().played.push(practice);
       C.writeSave(this.save);
       this.begin(practice, true);
-    } else this.showTitle();
+    }
   }
 
   // ---------- title screen ----------
@@ -130,7 +145,7 @@ class Game {
     const done = d && d.sig === sig ? d.holes.filter(Boolean).length : 0;
     const st = this.save.stats;
     const streak = st.lastDay >= this.today - 1 ? st.streak || 0 : 0;
-    const label = done === 0 ? "Play today's round" : done < HOLES ? `Continue · hole ${done + 1}` : "See today's card";
+    this.goLabel = done === 0 ? "Play today's round" : done < HOLES ? `Continue · hole ${done + 1}` : "See today's card";
     const t = $("#title");
     t.hidden = false;
     t.innerHTML = `
@@ -140,7 +155,7 @@ class Game {
         <p class="t-rules">5 holes <i></i> one swing each <i></i> rarer words score more</p>
       </div>
       <div class="t-foot">
-        <button type="button" class="t-go" id="t-go"><span class="t-ball" aria-hidden="true"></span>${label}</button>
+        <button type="button" class="t-go" id="t-go"><span class="t-ball" aria-hidden="true"></span><span id="t-go-text"></span></button>
         <div class="t-meta">
           <span class="t-day">Round #${this.today}${streak ? ` <span class="t-dot"></span> Streak ${streak}` : ""}${done ? ` <span class="t-dot"></span> ${done}/${HOLES} played` : ""}</span>
           <span class="t-links">
@@ -150,14 +165,34 @@ class Game {
           </span>
         </div>
       </div>`;
-    $("#t-go").onclick = () => this.teeOff();
+    $("#t-go").onclick = () => { if (this.engine) this.teeOff(); };
     $("#t-help").onclick = () => { sfx.tap(); this.showHelp(); };
     $("#t-stats").onclick = () => { sfx.tap(); this.showStats(); };
     $("#t-practice").onclick = () => {
-      if (!this.practiceLeft()) return;
+      if (!this.engine || !this.practiceLeft()) return;
       this.leaveTitle(); sfx.pop(); this.practiceRound();
     };
-    this.titleLoop();
+    this.titleButtons();
+    if (this.engine) this.titleLoop();
+  }
+
+  // While the word map downloads, the main button fills up like a progress bar; then it becomes Play.
+  titleButtons() {
+    const go = $("#t-go");
+    if (!this.onTitle || !go) return;
+    const ready = !!this.engine;
+    go.disabled = !ready;
+    go.classList.toggle("is-loading", !ready);
+    go.style.setProperty("--p", ready ? 1 : this.loadP || 0);
+    $("#t-go-text").textContent = ready ? this.goLabel
+      : this.loadFailed ? "Couldn't load. Reload the page"
+      : `Loading ${Math.round((this.loadP || 0) * 100)}%`;
+    $("#t-practice").disabled = !ready || !this.practiceLeft();
+  }
+
+  loadProgress(p) {
+    this.loadP = p;
+    this.titleButtons();
   }
 
   leaveTitle() {

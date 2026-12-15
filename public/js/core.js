@@ -10,39 +10,49 @@ const DAY = 86400000;
 
 // ---------- loading ----------
 
-async function fetchBytes(url, onProgress) {
+// `size` is the file's real (uncompressed) size, known from the word count. Hosts that compress or
+// stream the file send no usable content-length, so progress is measured against `size` instead.
+async function fetchBytes(url, onProgress, size) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load ${url}`);
-  const total = +res.headers.get("content-length") || 0;
-  if (!res.body || !total) return new Int8Array(await res.arrayBuffer());
-  const out = new Int8Array(total);
+  if (!res.body) return new Int8Array(await res.arrayBuffer());
   const reader = res.body.getReader();
+  const parts = [];
   let got = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    out.set(new Int8Array(value.buffer, value.byteOffset, value.byteLength), got);
+    parts.push(value);
     got += value.byteLength;
-    onProgress?.(got / total);
+    onProgress?.(Math.min(1, got / size), got);
   }
+  const out = new Int8Array(got);
+  let at = 0;
+  for (const p of parts) { out.set(new Int8Array(p.buffer, p.byteOffset, p.byteLength), at); at += p.byteLength; }
   return out;
 }
 
-export async function loadGame(onProgress) {
-  const base = new URL("../data/", import.meta.url);
+const DATA_DIR = new URL("../data/", import.meta.url);
+
+// The small files: enough to show the front page right away.
+export async function loadMeta() {
   const [wordsTxt, puzzles] = await Promise.all([
-    fetch(new URL("words.txt", base)).then((r) => r.text()),
+    fetch(new URL("words.txt", DATA_DIR)).then((r) => { if (!r.ok) throw new Error("words"); return r.text(); }),
     // always check for a newer puzzle file, so an old cached copy never serves stale rounds
-    fetch(new URL("puzzles.json", base), { cache: "no-cache" }).then((r) => r.json()),
+    fetch(new URL("puzzles.json", DATA_DIR), { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("puzzles"); return r.json(); }),
   ]);
-  const words = wordsTxt.trim().split(/\r?\n/);
-  const qa = await fetchBytes(new URL("vectors-a.bin", base), onProgress);
+  return { words: wordsTxt.trim().split(/\r?\n/), puzzles };
+}
+
+// The word map: needed before the first swing. It downloads while the front page is up.
+export async function loadEngine(words, onProgress) {
+  const qa = await fetchBytes(new URL("vectors-a.bin", DATA_DIR), onProgress, N_CORE * DIM);
   const engine = new Engine(words, qa);
   // Extra (rarer) words players may type: load quietly in the background.
-  engine.extraReady = fetchBytes(new URL("vectors-b.bin", base))
+  engine.extraReady = fetchBytes(new URL("vectors-b.bin", DATA_DIR), null, (words.length - N_CORE) * DIM)
     .then((qb) => engine.addExtra(qb))
     .catch(() => {});
-  return { engine, puzzles };
+  return engine;
 }
 
 // ---------- engine ----------
