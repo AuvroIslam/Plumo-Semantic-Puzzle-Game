@@ -23,6 +23,7 @@ const TITLE_DEMOS = [
 ].map((d) => ({ ...d, maxPlus: 1 }));
 const HOLES = 5;
 const CLOCK_MS = 30000;
+const PRACTICE_PER_DAY = 3;
 const CLOCK_LEN = 2 * Math.PI * 19; // ring circumference (r = 19)
 
 const TEMPLATE = `
@@ -104,8 +105,12 @@ class Game {
     new ResizeObserver(() => this.insets()).observe($("#screen"));
 
     const practice = +new URLSearchParams(location.search).get("practice");
-    if (practice >= 1) this.begin(practice, true);
-    else this.showTitle();
+    // ?practice=N plays day N as practice, but it still counts toward the daily practice limit
+    if (practice >= 1 && this.practiceLeft()) {
+      this.practiceLog().played.push(practice);
+      C.writeSave(this.save);
+      this.begin(practice, true);
+    } else this.showTitle();
   }
 
   // ---------- title screen ----------
@@ -139,7 +144,7 @@ class Game {
           <span class="t-day">Round #${this.today}${streak ? ` <span class="t-dot"></span> Streak ${streak}` : ""}${done ? ` <span class="t-dot"></span> ${done}/${HOLES} played` : ""}</span>
           <span class="t-links">
             <button type="button" class="t-link" id="t-help">How to play</button>
-            <button type="button" class="t-link" id="t-practice">Practice ∞</button>
+            <button type="button" class="t-link" id="t-practice"${this.practiceLeft() ? "" : " disabled"}>${this.practiceLabel(false)}</button>
             <button type="button" class="t-link" id="t-stats">Stats</button>
           </span>
         </div>
@@ -147,7 +152,10 @@ class Game {
     $("#t-go").onclick = () => this.teeOff();
     $("#t-help").onclick = () => { sfx.tap(); this.showHelp(); };
     $("#t-stats").onclick = () => { sfx.tap(); this.showStats(); };
-    $("#t-practice").onclick = () => { this.leaveTitle(); sfx.pop(); this.practiceRound(); };
+    $("#t-practice").onclick = () => {
+      if (!this.practiceLeft()) return;
+      this.leaveTitle(); sfx.pop(); this.practiceRound();
+    };
     this.titleLoop();
   }
 
@@ -189,10 +197,31 @@ class Game {
     }
   }
 
+  // Practice: up to PRACTICE_PER_DAY rounds a day, each from a different other day.
+  practiceLog() {
+    const p = this.save.practice;
+    return p && p.day === this.today ? p : (this.save.practice = { day: this.today, played: [] });
+  }
+
+  practiceLeft() {
+    return Math.max(0, PRACTICE_PER_DAY - this.practiceLog().played.length);
+  }
+
+  practiceLabel(long) {
+    const left = this.practiceLeft();
+    if (!left) return "No practice left today";
+    return `${long ? "Play a practice round" : "Practice"} · ${left} left`;
+  }
+
   practiceRound() {
-    const days = this.data.days.length;
-    let n;
-    do n = 1 + Math.floor(Math.random() * days); while (days > 1 && (n - 1) % days === (this.today - 1) % days);
+    if (!this.practiceLeft()) return;
+    const log = this.practiceLog(), days = this.data.days.length;
+    const slot = (n) => (n - 1) % days;
+    const taken = new Set([slot(this.today), ...log.played.map(slot)]);
+    const free = [...Array(days).keys()].map((k) => k + 1).filter((n) => !taken.has(slot(n)));
+    const n = free.length ? free[Math.floor(Math.random() * free.length)] : 1 + Math.floor(Math.random() * days);
+    log.played.push(n);
+    C.writeSave(this.save);
     this.begin(n, true);
     window.scrollTo(0, 0);
   }
@@ -550,7 +579,7 @@ class Game {
         }).join("")}</ol>
         <p class="r-actions">
           <button type="button" class="big-btn" id="b-share">Copy result</button>
-          <button type="button" class="ghost" id="b-practice">Play a practice round</button>
+          <button type="button" class="ghost" id="b-practice"${this.practiceLeft() ? "" : " disabled"}>${this.practiceLabel(true)}</button>
           <button type="button" class="ghost" id="b-home">Home</button>
         </p>
         ${this.practice ? "" : `<p class="k">Next round in <b id="cd"></b></p>`}

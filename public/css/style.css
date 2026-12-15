@@ -222,6 +222,7 @@ a { color: var(--gold); }
   background: transparent; color: var(--cream); border: 2px solid var(--line);
 }
 .ghost:hover { border-color: var(--gold); color: var(--gold); }
+.ghost:disabled, .t-link:disabled { opacity: 0.45; cursor: default; border-color: var(--line); color: var(--cream); }
 
 /* swing bar and caddie row */
 .bottom { position: absolute; z-index: 3; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(1000px, 94vw); }
