@@ -162,5 +162,3 @@ python tools/make_puzzles.py     # the daily rounds and computer players
 - **3D art in `extras/`:** modelled with [Sculta](https://github.com/wrong-nebula/sculta).
 - **Narrator voice in the video:** Kokoro text-to-speech.
 - Everything else (code, puzzles, drawings and sounds) was made for this project.
-
-Made for [Meltdown Hacks](https://meltdown-hacks.devpost.com/) 2026.
