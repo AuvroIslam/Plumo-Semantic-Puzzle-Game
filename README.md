@@ -1,104 +1,166 @@
-# PLUMO
+<p align="center">
+  <a href="https://plumo-smoky.vercel.app"><img src="docs/banner.png" alt="Plumo: one plus, one minus. A laptop shows the game: cheese, minus mouse, plus candy, lands on chocolate." width="100%"></a>
+</p>
 
-**One plus, one minus.** Change one word into another using one minus word and one plus word. That's where the name comes from: one plus, one minus.
+<h3 align="center">A daily word game, played like mini golf.</h3>
 
-`KING − MAN + WOMAN = QUEEN`
+<p align="center">
+  <a href="https://plumo-smoky.vercel.app"><b>▶ Play it in your browser</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://youtu.be/0-SuM9cM_54"><b>Watch the 80-second video</b></a>
+</p>
 
-Every word carries features: a king is royal and male. Take one feature out and put another in, and you land on a new word.
+## The idea
 
-Plumo is played as word golf. Each day has 5 holes. On each hole the start word is the tee and the target word is the pin, and you get **one swing**: a word to take away and a word to add.
+Turn one word into another by **taking one idea away** and **adding a new one**.
 
-- The first two holes are gentler and the last three are harder.
-- **Shot clock: 30 seconds a hole.** In the last 10 seconds the clock turns red and ticks, and the screen edges pulse red. In the last 5 the pulse speeds up and the swing bar trembles. At zero, a legal swing you've typed is played for you; otherwise the hole scores 0 ("Out of time"). The clock runs in real time, so switching tabs doesn't stop it.
-- The result card shows where you landed, your points, and a small track: the target's starting place among the closest words on the left, the hole (1st) on the right, and a ball that rolls to where your swing left it. The track uses the same log scale as the score, so the ball sits at your points.
-- The day's total points are compared with a field of 2,000 computer players.
+> **king** − man + woman = **queen**
 
-## A swing
+A king is royal, and a man. Take away *man*, add *woman*, and you get a *queen*. One plus, one minus: that's **Plumo**.
 
-- The word you take away is your first shot (red). The word you add is your second (blue).
-- The ball then rolls to the nearest real word. If that word is the target, it drops in the hole.
-- Every swing gets a named rank:
+## Watch it
 
-| Rank | Points |
+<p align="center">
+  <a href="https://youtu.be/0-SuM9cM_54"><img src="docs/video.png" alt="Watch the Plumo video on YouTube" width="720"></a>
+</p>
+
+## How to play
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/laptop-type.png" alt="The game asks you to turn cheese into chocolate"></td>
+    <td width="50%"><img src="docs/laptop-swing.png" alt="The ball flies from cheese, past mouse and candy, towards chocolate"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>1. Pick two words.</b> Here you have to turn <i>cheese</i> into <i>chocolate</i>. Type one word to take away and one to add.</td>
+    <td valign="top"><b>2. Swing.</b> The red shot is the word you took away. The blue shot is the word you added.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/laptop-land.png" alt="The result card says Rare, plus 125 points"></td>
+    <td><img src="docs/laptop-score.png" alt="The round report shows 329 points, better than 83% of computer players"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>3. See where you land.</b> The closer you get to the target word, the more points you score.</td>
+    <td valign="top"><b>4. Finish the round.</b> Your total is compared with 2,000 computer players.</td>
+  </tr>
+</table>
+
+**The rules**
+
+- 5 holes a day, with one swing on each.
+- You have 30 seconds a hole.
+- You can't use the start word, the target word, or words just like them.
+- Stuck? **Hint** costs 10 points. **Example** costs 20 more.
+
+After your round you can play one 3-hole practice round a day.
+
+## Scoring
+
+| You get | Points | What it means |
+|---|---|---|
+| Way Off | 0–24 | Not this time |
+| Getting Warm | 25–49 | Right direction |
+| Solid | 50–74 | A good swing |
+| Close Call | 75–89 | Near the hole |
+| So Close | 90–99 | Just missed |
+| **Nailed It** | **100** | In the hole |
+| **Rare** | **125** | In the hole with uncommon words |
+| **One in a Million** | **150** | In the hole with words almost nobody plays |
+
+There is often more than one right answer. In the pictures above, *cheese − mouse + candy* works, and so does *cheese − milk + cocoa*.
+
+## How it works
+
+A computer can store the meaning of a word as a list of numbers, so words with similar meanings have similar numbers. Plumo does real maths on those numbers: it starts with your first word, subtracts one, adds the other, and finds the nearest real word. That's where your ball lands.
+
+Everything runs in your browser. There's no account, no game server and no AI calls.
+
+<details>
+<summary><b>More about the game</b></summary>
+
+- **The course is drawn from the real numbers.** Left to right is how far your swing moved from the start word towards the target. Up and down is how far it strayed off that line, halved to fit the screen.
+- **Close enough counts.** A swing is in the hole if the target is among the 3 closest words and within 0.03 of the closest. *Brother − boy + girl* gives daughter 0.767, cousin 0.761 and sister 0.753, so sister counts.
+- **No word-family shortcuts.** *Smallest − small + large* isn't allowed, because it only changes the spelling. Puzzles swap a real feature instead, such as *pizza − Italy + Japan*.
+- **The clock.** It turns red for the last 10 seconds. At zero, a legal swing you've typed is played for you; otherwise the hole scores 0. Switching tabs doesn't stop it.
+- **The round report** shows your total, the computer players' scores with yours marked, and an answer that works for every hole.
+
+</details>
+
+<details>
+<summary><b>How the words and puzzles were made</b></summary>
+
+**Words.** Meanings come from [GloVe 2024](https://nlp.stanford.edu/projects/glove/) (Wikipedia + Gigaword, 300 numbers per word). I kept the 60,000 most common words and packed them as 6-bit numbers, which keeps 96% of every word's nearest neighbours. The 15,000 most common words (3.4 MB) load first, and the ball only lands on these. The rest (10 MB) load in the background.
+
+**Puzzles.** `tools/make_puzzles.py` builds them from pairs of things and their features. The word you take away is a feature of the start word, and the word you add is the matching feature of the target:
+
+| Swap | Example |
 |---|---|
-| Way Off | 0–24 |
-| Getting Warm | 25–49 |
-| Solid | 50–74 |
-| Close Call | 75–89 |
-| So Close | 90–99 |
-| Nailed It (in the hole) | 100 |
-| Rare (in the hole, uncommon words) | 125 |
-| One in a Million (in the hole, words almost nobody plays) | 150 |
+| What it's made from | bread − wheat + grape = wine |
+| Where they work | doctor − hospital + school = teacher |
+| Where it travels | boat − water + rail = train |
+| Where it lives | shark − ocean + jungle = tiger |
 
-The round report also gives the day a one-line verdict, from "Rough day" to "One in a million"
+A puzzle is kept only if the intended answer works in the real game, the start word isn't already near the target, and random words score badly.
 
-The course is drawn from the real numbers. Left to right is exactly how far your sum moved from the start word toward the target. Up and down is how far it strayed off that line, halved to fit.
+There are 7 rounds. After the seventh, the game loops back to the first.
 
-Under the course, a column sum shows the actual numbers being subtracted and added.
+**Computer players.** 2,000 simulated players try every puzzle. Some see the trick, some pick a nearly right word, and some just guess. Their averages set each hole's difficulty, and their totals make the curve on the round report.
 
-After hole 5 you get the round report:
-- your total;
-- a score curve of the computer field, with you marked on it;
-- a log of each hole, with the computer field's average for comparison;
-- the pro's line (the intended answer) for every hole.
+</details>
 
-After that you can play one practice round a day: 3 holes (holes 1, 3 and 5 of a different day). It doesn't count toward your stats.
+## Run it yourself
 
-## Rules that keep it honest
-
-- **No word-family shortcuts.** You can't use a word from the same family as the start or target word. That stops SMALLEST − SMALL + LARGE and PIANIST − PIANO + DRUM. The puzzles are attribute swaps instead: PIZZA − ITALY + JAPAN, THAMES − ENGLAND + FRANCE, FEDERER − TENNIS + GOLF.
-- You can't use the start word, the target word or its forms, or a word that means almost the same as the target.
-- **Close enough counts.** Word neighbourhoods are crowded: BROTHER − BOY + GIRL gives daughter 0.789, cousin 0.778, sister 0.770. A swing is in the hole if the target is in the top 3 and within 0.03 of the closest word.
-- **Hints:** the Hint button on the hole card shows which feature to swap (−10 points). After that, the
-  Example button shows the same trick with other words (−20 more).
-
-## How the data is made
-
-- **Word meanings** come from the [GloVe 2024](https://nlp.stanford.edu/projects/glove/) Wikipedia + Gigaword vectors (300 dimensions).
-  - They are trimmed to the 60,000 most common words and packed as 6-bit numbers (`tools/pack_vectors.py`), which keeps 96% of every word's nearest neighbours.
-  - Only the 15,000 most common words (3.4 MB) are needed before the first swing; the ball only lands on these. The rarer words players may type (10 MB) load in the background.
-  - The front page appears immediately; its Play button fills up while the word map downloads.
-  - Everything runs in the browser, with no server and no AI calls.
-- **Puzzles** come from `tools/make_puzzles.py`, built from tables of (feature, thing) pairs. Every puzzle follows one rule: **A and B are related; the word you take away is a feature of A and the word you add is the matching feature of B.** Types: what it's made from (BREAD − WHEAT + GRAPE = WINE), workplaces (DOCTOR − HOSPITAL + SCHOOL = TEACHER), where it travels (BOAT − WATER + RAIL = TRAIN), where it lives (SHARK − OCEAN + JUNGLE = TIGER), gender (BROTHER − BOY + GIRL = SISTER), makers and their works, heads of groups, tools and their workers, and country swaps (capitals, leaders, rivers, carmakers, currencies). The target must be among the start word's 2,500 closest words, so A and B are always related. A day never has more than one country hole, and words with several everyday meanings (ring, pool, course...) are never used as start or target. A puzzle is kept only if:
-  - the intended answer works with the same engine the game uses;
-  - the start word isn't already near the target;
-  - random word pairs score badly.
-- **Difficulty and the score curve:** 2,000 computer players try every puzzle.
-  - A quarter of them see the trick.
-  - Some know the right kind of word but pick the wrong one.
-  - The rest guess words that sit near the start and the target.
-
-  Their average sets each hole's difficulty, and their round totals make the curve on the report.
-
-## Run locally
+You need Python 3. There's nothing to install or build.
 
 ```bash
-python tools/serve.py           # then open http://127.0.0.1:8765 (no browser caching, so edits show on reload)
+git clone https://github.com/AuvroIslam/Plumo-Semantic-Puzzle-Game.git
+cd Plumo-Semantic-Puzzle-Game
+python tools/serve.py
 ```
 
-Deploy anywhere static (Vercel/Netlify: publish directory `public`, no build), or as its own container:
+Then open <http://127.0.0.1:8765>.
+
+<details>
+<summary><b>Put it online, or rebuild the data</b></summary>
+
+**Vercel or Netlify:** publish the `public` folder, with no build step.
+
+**Docker:**
 
 ```bash
 docker build -f deploy/Dockerfile -t plumo .
 docker run -d --name plumo --restart unless-stopped -p 8090:80 plumo
 ```
 
-The game opens on a title screen (Play today's round, How to play, Practice, Stats) with a silent practice swing
-looping behind it. Add `?practice=3` to the address to skip it and play day 3 as a practice round (this uses up the day's practice round).
-
-## Rebuild the data (optional)
+**Rebuild the words and puzzles:** download `config.json`, `vocab.json` and `model.safetensors` from NeuML/glove-2024-wikigiga on Hugging Face into `../data_raw/glove2024/`, then run:
 
 ```bash
-# download NeuML/glove-2024-wikigiga (config.json, vocab.json, model.safetensors) into ../data_raw/glove2024/
-python tools/prep_vectors.py     # writes public/data/words.txt, vectors-a.bin, vectors-b.bin
-python tools/make_puzzles.py     # writes public/data/puzzles.json (daily rounds + computer field)
+python tools/prep_vectors.py     # the word list and word map
+python tools/make_puzzles.py     # the daily rounds and computer players
 ```
 
-`tools/engine.py` is a Python copy of the engine in `public/js/core.js`. Keep the two in sync.
+`tools/engine.py` is a Python copy of the engine in `public/js/core.js`, so keep the two in sync.
+
+**Jump to a round:** add `?practice=3` to the address to play day 3 as practice. This uses up that day's practice round.
+
+</details>
+
+**What's in this repo**
+
+| Folder | What's inside |
+|---|---|
+| `public/` | The game itself |
+| `tools/` | Scripts that make the word map and puzzles |
+| `deploy/` | Docker setup |
+| `docs/` | Pictures for this page |
+| `extras/` | Earlier looks: a graph-paper notebook and a "Potion Lab" |
 
 ## Credits
 
-- Word vectors: **GloVe 2024**, by the Stanford NLP Group ([report](https://arxiv.org/abs/2507.18103)). The vectors are released under the Public Domain Dedication & License (PDDL). We used the safetensors upload by NeuML on Hugging Face.
-- Fonts: **Barlow** and **Barlow Condensed** by Jeremy Tribby, via Google Fonts (SIL Open Font License).
-- Earlier looks are kept in `extras/`: a graph-paper notebook and a "Potion Lab". The 3D art there was modelled with **[Sculta](https://github.com/wrong-nebula/sculta)**.
-- Everything else (code, puzzles, drawings, sounds synthesised with WebAudio) was made for this project.
+- **Word meanings:** GloVe 2024 by the Stanford NLP Group ([report](https://arxiv.org/abs/2507.18103)), released under the PDDL. I used NeuML's upload on Hugging Face.
+- **Fonts:** Barlow and Barlow Condensed by Jeremy Tribby (SIL Open Font License).
+- **3D art in `extras/`:** modelled with [Sculta](https://github.com/wrong-nebula/sculta).
+- **Narrator voice in the video:** Kokoro text-to-speech.
+- Everything else (code, puzzles, drawings and sounds) was made for this project.
+
+Made for [Meltdown Hacks](https://meltdown-hacks.devpost.com/) 2026.
